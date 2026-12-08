@@ -1,0 +1,674 @@
+<title>Sentence Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg: #EEF1F6; --bg-line: #D9E0E9; --surface: #FFFFFF; --surface-soft: #F5F7FA;
+    --ink: #1B2733; --ink-soft: #5C6B7A; --ink-faint: #93A0AC; --border: #DCE3EB;
+    --accent: #C1443A; --accent-ink: #FFFFFF; --accent-soft: #F7E1DE; --accent-soft-border: #EBC0BA;
+    --focus: #2F6F8F; --shadow: 220 30% 20%;
+    --good: #2E7D5B; --good-soft: #E3F3EB; --good-border: #B9E0CA;
+    --bad: #C1443A; --bad-soft: #F7E1DE; --bad-border: #EBC0BA;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg: #141B23; --bg-line: #202B36; --surface: #1C2530; --surface-soft: #212B37;
+      --ink: #E8EDF2; --ink-soft: #9AAAB8; --ink-faint: #64717E; --border: #2B3644;
+      --accent: #E2685C; --accent-ink: #1B0F0D; --accent-soft: #3A2422; --accent-soft-border: #55302C;
+      --focus: #6FB4D8; --shadow: 220 40% 2%;
+      --good: #5FCB96; --good-soft: #16281F; --good-border: #2C4A38;
+      --bad: #E2685C; --bad-soft: #3A2422; --bad-border: #55302C;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg: #141B23; --bg-line: #202B36; --surface: #1C2530; --surface-soft: #212B37;
+    --ink: #E8EDF2; --ink-soft: #9AAAB8; --ink-faint: #64717E; --border: #2B3644;
+    --accent: #E2685C; --accent-ink: #1B0F0D; --accent-soft: #3A2422; --accent-soft-border: #55302C;
+    --focus: #6FB4D8; --shadow: 220 40% 2%;
+    --good: #5FCB96; --good-soft: #16281F; --good-border: #2C4A38;
+    --bad: #E2685C; --bad-soft: #3A2422; --bad-border: #55302C;
+  }
+
+  *{ box-sizing: border-box; }
+  @media (prefers-reduced-motion: reduce){
+    *{ transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+  }
+
+  body{
+    margin: 0;
+    background:
+      repeating-linear-gradient(0deg, var(--bg-line) 0 1px, transparent 1px 28px),
+      repeating-linear-gradient(90deg, var(--bg-line) 0 1px, transparent 1px 28px),
+      var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap{ max-width: 980px; margin: 0 auto; padding: 40px 24px 90px; }
+
+  .home-link{
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 600; color: var(--ink-soft);
+    text-decoration: none; margin-bottom: 14px;
+  }
+  .home-link:hover{ color: var(--accent); }
+  .home-link:focus-visible{ outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+
+  .app-header{ display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+  .app-header h1{
+    font-family: "Fraunces", ui-serif, Georgia, serif; font-weight: 700;
+    font-size: clamp(28px, 4vw, 40px); margin: 0 0 4px; letter-spacing: -0.01em; text-wrap: balance;
+  }
+  .eyebrow{
+    font-family: "IBM Plex Mono", monospace; font-size: 11.5px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 8px;
+  }
+  .app-header p{ margin: 0; color: var(--ink-soft); font-size: 15px; max-width: 54ch; }
+  .badge{
+    font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--ink-soft); border: 1px solid var(--border); border-radius: 999px;
+    padding: 5px 12px; background: var(--surface); white-space: nowrap;
+  }
+
+  .panel{
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+    box-shadow: 0 1px 2px hsl(var(--shadow) / 0.06), 0 8px 24px hsl(var(--shadow) / 0.08);
+  }
+  .panel + .panel{ margin-top: 20px; }
+
+  .field-group{ margin-bottom: 22px; }
+  .field-group:last-child{ margin-bottom: 0; }
+  .field-label{
+    display: block; font-size: 12px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.07em; color: var(--ink-soft); margin-bottom: 10px;
+  }
+  .diff-hint{ margin: 10px 0 0; font-size: 13px; color: var(--ink-faint); font-family: "IBM Plex Mono", monospace; }
+
+  .seg{ display: inline-flex; border: 1.5px solid var(--border); border-radius: 10px; padding: 3px; background: var(--surface-soft); gap: 3px; flex-wrap: wrap; }
+  .seg input{ position: absolute; opacity: 0; pointer-events: none; }
+  .seg label{
+    padding: 8px 16px; font-size: 13px; font-weight: 600; border-radius: 7px; cursor: pointer;
+    color: var(--ink-soft); transition: background .15s ease, color .15s ease;
+  }
+  .seg input:checked + label{ background: var(--accent); color: var(--accent-ink); }
+  .seg input:focus-visible + label{ outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  select.count-select{
+    font: inherit; font-family: "IBM Plex Mono", monospace; font-size: 14px; color: var(--ink);
+    background: var(--surface-soft); border: 1.5px solid var(--border); border-radius: 10px; padding: 9px 14px; cursor: pointer;
+  }
+  select.count-select:focus-visible{ outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .btn{
+    font: inherit; font-weight: 600; font-size: 13.5px; border-radius: 10px; padding: 10px 18px;
+    border: 1.5px solid transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+    transition: transform .1s ease, background .15s ease, border-color .15s ease;
+  }
+  .btn:active{ transform: translateY(1px); }
+  .btn:focus-visible{ outline: 2px solid var(--focus); outline-offset: 2px; }
+  .btn-primary{ background: var(--accent); color: var(--accent-ink); }
+  .btn-primary:hover{ filter: brightness(1.05); }
+  .btn-ghost{ background: transparent; border-color: var(--border); color: var(--ink); }
+  .btn-ghost:hover{ border-color: var(--ink-faint); }
+  .btn-small{ padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+  .actions-row{ display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; flex-wrap: wrap; }
+  .toolbar-btns{ display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ---------- Sheet ---------- */
+  .sheet-toolbar{ display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 32px 0 14px; flex-wrap: wrap; }
+  .sheet-toolbar h2{ font-family: "Fraunces", serif; font-size: 20px; font-weight: 600; margin: 0; }
+
+  .sheet{
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 36px 40px;
+    box-shadow: 0 1px 2px hsl(var(--shadow) / 0.06), 0 8px 24px hsl(var(--shadow) / 0.08);
+  }
+  .sheet-head{
+    display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid var(--ink);
+    padding-bottom: 14px; margin-bottom: 26px; gap: 20px; flex-wrap: wrap;
+  }
+  .sheet-head .title-block h3{ font-family: "Fraunces", serif; font-size: 22px; margin: 0 0 4px; }
+  .sheet-head .title-block .meta{
+    font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--ink-soft);
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .id-lines{ display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--ink-soft); min-width: 200px; }
+  .id-lines .line{ display: flex; align-items: baseline; gap: 8px; }
+  .id-lines .line .rule{ flex: 1; border-bottom: 1px solid var(--ink-faint); height: 1px; }
+
+  .empty-state{ text-align: center; padding: 40px 20px; color: var(--ink-faint); font-size: 14px; }
+
+  .sentence-grid{ display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+  .sentence-card{
+    display: flex; flex-direction: column; gap: 14px;
+    border: 1.5px solid var(--border); border-radius: 14px; padding: 18px 16px 20px;
+    background: var(--surface-soft); break-inside: avoid;
+  }
+  .sentence-card .num-badge{ font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--ink-faint); font-weight: 600; }
+  .sentence-card.is-correct{ border-color: var(--good-border); background: var(--good-soft); }
+  .sentence-card.is-incorrect{ border-color: var(--bad-border); background: var(--bad-soft); }
+
+  .word-prompt{ font-size: 14.5px; text-align: center; color: var(--ink); }
+  .word-prompt strong{ font-family: "IBM Plex Mono", monospace; color: var(--accent); font-size: 15.5px; }
+  .word-prompt em{ font-style: normal; color: var(--accent); font-weight: 600; }
+
+  .options{ display: flex; flex-direction: column; gap: 8px; }
+  .option-row{
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--surface);
+    cursor: pointer; font: inherit; font-size: 13.5px; color: var(--ink);
+    transition: background .15s ease, border-color .15s ease;
+  }
+  .option-row .opt-letter{
+    display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+    border-radius: 50%; background: var(--surface-soft); border: 1.5px solid var(--border); font-size: 12px;
+    font-family: "IBM Plex Mono", monospace; font-weight: 700; flex-shrink: 0;
+  }
+  .option-row .opt-text{ font-family: "IBM Plex Mono", monospace; font-weight: 600; }
+  .option-row.is-selected{ border-color: var(--accent); background: var(--accent-soft); }
+  .option-row.is-selected .opt-letter{ background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .option-row:focus-visible{ outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* ---------- Word-order chips ---------- */
+  .order-area{ display: flex; flex-direction: column; gap: 10px; }
+  .order-built{
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center;
+    min-height: 44px; padding: 10px; border: 1.5px dashed var(--border); border-radius: 10px; background: var(--surface);
+  }
+  .order-built:empty::before{ content: "Click the words below in order"; color: var(--ink-faint); font-size: 12.5px; font-style: italic; }
+  .order-pool{ display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .word-chip{
+    display: inline-flex; align-items: center; padding: 7px 13px; border: 1.5px solid var(--border); border-radius: 999px;
+    background: var(--surface); font-family: "IBM Plex Mono", monospace; font-weight: 700; font-size: 13.5px;
+    color: var(--ink); cursor: pointer; transition: background .15s ease, border-color .15s ease, opacity .15s ease;
+  }
+  .word-chip:hover{ border-color: var(--ink-faint); }
+  .word-chip:focus-visible{ outline: 2px solid var(--focus); outline-offset: 2px; }
+  .word-chip.is-used{ opacity: 0.25; pointer-events: none; }
+  .built-chip{
+    display: inline-flex; align-items: center; padding: 7px 13px; border: 1.5px solid var(--accent); border-radius: 999px;
+    background: var(--accent-soft); font-family: "IBM Plex Mono", monospace; font-weight: 700; font-size: 13.5px;
+    color: var(--ink); cursor: pointer;
+  }
+  .order-footer{ display: flex; align-items: center; justify-content: center; gap: 10px; }
+
+  /* Print-only static answer areas */
+  .print-only{ display: none; }
+  .order-scramble-print{ font-family: "IBM Plex Mono", monospace; font-weight: 700; font-size: 14.5px; text-align: center; letter-spacing: 0.01em; }
+  .order-lines-print{ display: flex; flex-direction: column; gap: 16px; margin-top: 14px; }
+  .write-line{ display: block; border-bottom: 1.5px solid var(--ink-faint); height: 1px; }
+  .key-value{ display: none; }
+
+  .score-line{
+    margin-top: 6px; padding: 12px 16px; border-radius: 10px; background: var(--surface-soft);
+    border: 1px solid var(--border); font-size: 14px; font-weight: 600; text-align: center;
+  }
+
+  footer.page-footer{ margin-top: 40px; text-align: center; font-size: 12.5px; color: var(--ink-faint); }
+
+  @media print{
+    body{ background: #fff !important; }
+    .no-print{ display: none !important; }
+    .wrap{ max-width: none; padding: 0; margin: 0; }
+    .sheet{ box-shadow: none; border: none; border-radius: 0; padding: 0; }
+    .sheet-toolbar{ display: none !important; }
+    .sentence-card{ background: #fff !important; border-color: var(--border) !important; }
+
+    .print-only{ display: block; }
+    .options{ display: none !important; }
+    .order-area{ display: none !important; }
+
+    .option-row{ display: none !important; }
+    .print-options{ display: flex !important; flex-direction: column; gap: 8px; }
+    .print-option{ display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+    .print-option .opt-text{ font-family: "IBM Plex Mono", monospace; font-weight: 600; }
+    .print-option .print-check{ width: 16px; height: 16px; border: 1.5px solid var(--ink-faint); border-radius: 3px; flex-shrink: 0; }
+    body.printing-answers .print-option.is-answer{ color: var(--good); }
+    body.printing-answers .print-option.is-answer .print-check{ background: var(--good); border-color: var(--good); }
+
+    body.printing-answers .key-value{ display: block !important; font-family: "IBM Plex Mono", monospace; font-weight: 700; font-size: 16px; color: var(--good); text-align: center; }
+    body:not(.printing-answers) .key-value{ display: none !important; }
+  }
+</style>
+
+<div class="wrap">
+
+  <a class="home-link no-print" href="index.html">&larr; Home Room</a>
+
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">Reading &amp; Writing</p>
+      <h1>Sentence Builder 🧱</h1>
+      <p>Scramble, sort, and punctuate &mdash; practice building strong sentences from the words up.</p>
+    </div>
+    <span class="badge" id="statusBadge">Put it in order</span>
+  </header>
+
+  <section class="panel no-print" aria-labelledby="controls-heading">
+    <h2 id="controls-heading" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Sentence Builder settings</h2>
+
+    <div class="field-group">
+      <span class="field-label">Activity</span>
+      <div class="seg" role="radiogroup" aria-label="Activity">
+        <input type="radio" name="mode" id="mode-order" value="order" checked>
+        <label for="mode-order">Put it in order</label>
+        <input type="radio" name="mode" id="mode-parts" value="parts">
+        <label for="mode-parts">Naming or telling part</label>
+        <input type="radio" name="mode" id="mode-punct" value="punct">
+        <label for="mode-punct">End it right</label>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">Sentence length</span>
+      <div class="seg" role="radiogroup" aria-label="Sentence length">
+        <input type="radio" name="level" id="level-easy" value="easy" checked>
+        <label for="level-easy">Short sentences</label>
+        <input type="radio" name="level" id="level-medium" value="medium">
+        <label for="level-medium">Longer sentences</label>
+        <input type="radio" name="level" id="level-mixed" value="mixed">
+        <label for="level-mixed">Mixed</label>
+      </div>
+      <p class="diff-hint">Short sentences run 4&ndash;6 words; longer ones stretch to 7&ndash;9.</p>
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">How many questions</span>
+      <select class="count-select" id="countSelect">
+        <option value="6">6</option>
+        <option value="8" selected>8</option>
+        <option value="10">10</option>
+        <option value="12">12</option>
+      </select>
+    </div>
+
+    <div class="actions-row">
+      <button class="btn btn-primary" id="newBtn" type="button">🎲 New Set</button>
+      <div class="toolbar-btns">
+        <button class="btn btn-ghost" id="checkBtn" type="button">Check my answers</button>
+        <button class="btn btn-ghost" id="printWorksheetBtn" type="button">Print worksheet</button>
+        <button class="btn btn-ghost" id="printAnswersBtn" type="button">Print answer key</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="sheet-toolbar no-print">
+    <h2>Preview</h2>
+  </div>
+
+  <section class="sentence-section">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="title-block">
+          <h3>Sentence Builder</h3>
+          <div class="meta" id="sheetMeta">Put it in order</div>
+        </div>
+        <div class="id-lines">
+          <div class="line"><span>Name</span><span class="rule"></span></div>
+          <div class="line"><span>Date</span><span class="rule"></span></div>
+        </div>
+      </div>
+
+      <div class="sentence-grid" id="sentenceGrid"></div>
+
+      <div class="score-line no-print" id="scoreLine" hidden></div>
+    </div>
+  </section>
+
+  <footer class="page-footer no-print">Each set is generated fresh &mdash; hit "New Set" any time for more practice.</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* Statement-only bank used for "Put it in order" and "Naming or telling part".
+     split = how many leading words make up the naming part (subject); the rest is the telling part (predicate). */
+  var SENTENCES = [
+    { level: 'easy', split: 2, words: ["The","dog","runs","fast"] },
+    { level: 'easy', split: 2, words: ["The","cat","naps","all","day"] },
+    { level: 'easy', split: 2, words: ["My","mom","bakes","bread"] },
+    { level: 'easy', split: 2, words: ["The","bird","sings","a","song"] },
+    { level: 'easy', split: 2, words: ["Our","dog","barks","at","night"] },
+    { level: 'easy', split: 2, words: ["The","sun","is","very","bright"] },
+    { level: 'easy', split: 2, words: ["The","baby","sleeps","in","her","crib"] },
+    { level: 'easy', split: 1, words: ["Dad","reads","a","book"] },
+    { level: 'easy', split: 2, words: ["The","boy","kicks","the","ball"] },
+    { level: 'easy', split: 2, words: ["The","girls","play","outside"] },
+    { level: 'easy', split: 2, words: ["My","brother","likes","pizza"] },
+    { level: 'easy', split: 2, words: ["The","fish","swims","in","the","tank"] },
+    { level: 'easy', split: 2, words: ["The","leaves","fall","in","autumn"] },
+    { level: 'easy', split: 2, words: ["Two","birds","sat","on","the","fence"] },
+    { level: 'easy', split: 3, words: ["The","little","mouse","hides","quietly"] },
+    { level: 'easy', split: 3, words: ["A","big","truck","rolled","down","the","hill"] },
+    { level: 'easy', split: 3, words: ["The","happy","puppy","wags","its","tail"] },
+    { level: 'easy', split: 1, words: ["Grandma","bakes","cookies","every","Sunday"] },
+    { level: 'easy', split: 2, words: ["The","children","laughed","at","the","clown"] },
+    { level: 'easy', split: 3, words: ["The","red","balloon","floated","away"] },
+    { level: 'medium', split: 3, words: ["The","tall","giraffe","nibbles","leaves","from","the","tree"] },
+    { level: 'medium', split: 3, words: ["My","little","sister","draws","pictures","with","crayons"] },
+    { level: 'medium', split: 3, words: ["The","hungry","rabbit","nibbled","on","fresh","carrots"] },
+    { level: 'medium', split: 2, words: ["Our","neighbors","planted","flowers","along","the","fence"] },
+    { level: 'medium', split: 4, words: ["The","old","wooden","bridge","creaked","in","the","wind"] },
+    { level: 'medium', split: 4, words: ["A","group","of","children","played","in","the","park"] },
+    { level: 'medium', split: 3, words: ["The","friendly","librarian","helped","us","find","a","book"] },
+    { level: 'medium', split: 3, words: ["Bright","yellow","sunflowers","grew","beside","the","barn"] },
+    { level: 'medium', split: 3, words: ["The","excited","puppy","chased","its","tail","in","circles"] },
+    { level: 'medium', split: 2, words: ["Several","ducks","swam","across","the","quiet","pond"] }
+  ];
+
+  /* Bank used for "End it right" -- sentences with no terminal punctuation, tagged with the correct mark. */
+  var PUNCT_SENTENCES = [
+    { level: 'easy', type: 'statement', mark: '.', text: "The sky is blue" },
+    { level: 'easy', type: 'statement', mark: '.', text: "We have soccer practice today" },
+    { level: 'easy', type: 'statement', mark: '.', text: "I like to read books" },
+    { level: 'easy', type: 'statement', mark: '.', text: "The store closes at five" },
+    { level: 'easy', type: 'statement', mark: '.', text: "She walked to school" },
+    { level: 'easy', type: 'statement', mark: '.', text: "Our cat sleeps all afternoon" },
+    { level: 'medium', type: 'statement', mark: '.', text: "The whole class worked together on the project" },
+    { level: 'medium', type: 'statement', mark: '.', text: "Our teacher gave us extra time to finish" },
+    { level: 'easy', type: 'question', mark: '?', text: "What time is it" },
+    { level: 'medium', type: 'question', mark: '?', text: "Can we go to the park" },
+    { level: 'medium', type: 'question', mark: '?', text: "Where did you put my shoes" },
+    { level: 'easy', type: 'question', mark: '?', text: "Do you want some juice" },
+    { level: 'easy', type: 'question', mark: '?', text: "Why is the sky blue" },
+    { level: 'easy', type: 'question', mark: '?', text: "Who left the door open" },
+    { level: 'medium', type: 'question', mark: '?', text: "Did you finish your homework before dinner" },
+    { level: 'medium', type: 'question', mark: '?', text: "Would you like to come over this weekend" },
+    { level: 'easy', type: 'exclamation', mark: '!', text: "Watch out for that car" },
+    { level: 'easy', type: 'exclamation', mark: '!', text: "We won the game" },
+    { level: 'easy', type: 'exclamation', mark: '!', text: "I can't believe it" },
+    { level: 'easy', type: 'exclamation', mark: '!', text: "That is so exciting" },
+    { level: 'easy', type: 'exclamation', mark: '!', text: "Look at that huge dog" },
+    { level: 'easy', type: 'exclamation', mark: '!', text: "Happy birthday to you" },
+    { level: 'medium', type: 'exclamation', mark: '!', text: "I have never seen anything so amazing" },
+    { level: 'medium', type: 'exclamation', mark: '!', text: "That rollercoaster was the scariest ride ever" }
+  ];
+
+  var MODE_LABEL = { order: 'Put it in order', parts: 'Naming or telling part', punct: 'End it right' };
+  var LEVEL_LABEL = { easy: 'Short sentences', medium: 'Longer sentences', mixed: 'Mixed lengths' };
+  var PUNCT_OPTIONS = [
+    { key: 'statement', mark: '.', label: 'Telling (.)' },
+    { key: 'question', mark: '?', label: 'Asking (?)' },
+    { key: 'exclamation', mark: '!', label: 'Excited (!)' }
+  ];
+  var LETTERS = ['A', 'B', 'C'];
+
+  var els = {
+    modeInputs: Array.prototype.slice.call(document.querySelectorAll('input[name="mode"]')),
+    levelInputs: Array.prototype.slice.call(document.querySelectorAll('input[name="level"]')),
+    countSelect: document.getElementById('countSelect'),
+    newBtn: document.getElementById('newBtn'),
+    checkBtn: document.getElementById('checkBtn'),
+    printWorksheetBtn: document.getElementById('printWorksheetBtn'),
+    printAnswersBtn: document.getElementById('printAnswersBtn'),
+    statusBadge: document.getElementById('statusBadge'),
+    sheetMeta: document.getElementById('sheetMeta'),
+    grid: document.getElementById('sentenceGrid'),
+    scoreLine: document.getElementById('scoreLine')
+  };
+
+  var questions = [];
+
+  function currentMode(){
+    var checked = els.modeInputs.filter(function(i){ return i.checked; })[0];
+    return checked ? checked.value : 'order';
+  }
+  function currentLevel(){
+    var checked = els.levelInputs.filter(function(i){ return i.checked; })[0];
+    return checked ? checked.value : 'easy';
+  }
+
+  function shuffle(arr){
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function filterByLevel(bank, level){
+    if (level === 'mixed') return bank;
+    return bank.filter(function(e){ return e.level === level; });
+  }
+
+  function sampleN(bank, count){
+    var out = [];
+    var pool = shuffle(bank);
+    while (out.length < count){
+      if (!pool.length) pool = shuffle(bank);
+      out.push(pool.pop());
+    }
+    return out;
+  }
+
+  function newSet(){
+    var mode = currentMode();
+    var level = currentLevel();
+    var count = parseInt(els.countSelect.value, 10);
+    questions = [];
+
+    if (mode === 'order'){
+      sampleN(filterByLevel(SENTENCES, level), count).forEach(function(s){
+        questions.push({ type: 'order', words: s.words, scramble: shuffle(s.words) });
+      });
+    } else if (mode === 'parts'){
+      sampleN(filterByLevel(SENTENCES, level), count).forEach(function(s){
+        var naming = s.words.slice(0, s.split).join(' ');
+        var telling = s.words.slice(s.split).join(' ');
+        var askFor = Math.random() < 0.5 ? 'naming' : 'telling';
+        var options = shuffle([
+          { key: 'naming', text: naming },
+          { key: 'telling', text: telling }
+        ]);
+        questions.push({ type: 'parts', full: s.words.join(' ') + '.', askFor: askFor, options: options });
+      });
+    } else {
+      sampleN(filterByLevel(PUNCT_SENTENCES, level), count).forEach(function(p){
+        questions.push({ type: 'punct', text: p.text, correctKey: p.type, options: shuffle(PUNCT_OPTIONS) });
+      });
+    }
+
+    render(mode, level, count);
+  }
+
+  function render(mode, level, count){
+    els.statusBadge.textContent = MODE_LABEL[mode];
+    els.sheetMeta.textContent = MODE_LABEL[mode] + ' · ' + LEVEL_LABEL[level] + ' · ' + count + ' question' + (count === 1 ? '' : 's');
+    els.scoreLine.hidden = true;
+    els.grid.innerHTML = '';
+
+    if (!questions.length){
+      els.grid.innerHTML = '<div class="empty-state">Click "New Set" to generate questions.</div>';
+      return;
+    }
+
+    questions.forEach(function(q, idx){
+      var card = document.createElement('div');
+      card.className = 'sentence-card';
+      card.dataset.index = idx;
+
+      if (q.type === 'order'){
+        card.innerHTML =
+          '<span class="num-badge">#' + (idx + 1) + '</span>' +
+          '<div class="word-prompt">Put the words in order:</div>' +
+          '<div class="order-area no-print">' +
+            '<div class="order-built"></div>' +
+            '<div class="order-pool"></div>' +
+            '<div class="order-footer"><button class="btn btn-ghost btn-small order-reset" type="button">Clear</button></div>' +
+          '</div>' +
+          '<div class="print-only">' +
+            '<div class="order-scramble-print">' + q.scramble.join(' &nbsp;&bull;&nbsp; ') + '</div>' +
+            '<div class="order-lines-print"><span class="write-line"></span><span class="write-line"></span></div>' +
+            '<div class="key-value">' + q.words.join(' ') + '.</div>' +
+          '</div>';
+
+        var poolEl = card.querySelector('.order-pool');
+        var builtEl = card.querySelector('.order-built');
+        var pool = q.scramble.map(function(w, i){ return { word: w, id: i, used: false }; });
+        var built = [];
+
+        function paint(){
+          poolEl.innerHTML = pool.map(function(c){
+            return '<button type="button" class="word-chip' + (c.used ? ' is-used' : '') + '" data-id="' + c.id + '">' + c.word + '</button>';
+          }).join('');
+          builtEl.innerHTML = built.map(function(c, bi){
+            return '<button type="button" class="built-chip" data-bi="' + bi + '">' + c.word + '</button>';
+          }).join('');
+        }
+        paint();
+
+        poolEl.addEventListener('click', function(e){
+          var btn = e.target.closest('.word-chip');
+          if (!btn || btn.classList.contains('is-used')) return;
+          var id = parseInt(btn.getAttribute('data-id'), 10);
+          var chip = pool.filter(function(c){ return c.id === id; })[0];
+          chip.used = true;
+          built.push(chip);
+          paint();
+          card.classList.remove('is-correct', 'is-incorrect');
+          els.scoreLine.hidden = true;
+        });
+        builtEl.addEventListener('click', function(e){
+          var btn = e.target.closest('.built-chip');
+          if (!btn) return;
+          var bi = parseInt(btn.getAttribute('data-bi'), 10);
+          var chip = built.splice(bi, 1)[0];
+          chip.used = false;
+          paint();
+          card.classList.remove('is-correct', 'is-incorrect');
+          els.scoreLine.hidden = true;
+        });
+        card.querySelector('.order-reset').addEventListener('click', function(){
+          built.forEach(function(c){ c.used = false; });
+          built = [];
+          paint();
+          card.classList.remove('is-correct', 'is-incorrect');
+          els.scoreLine.hidden = true;
+        });
+
+        card._getAnswer = function(){ return built.map(function(c){ return c.word; }).join(' '); };
+        card._correctAnswer = q.words.join(' ');
+
+      } else if (q.type === 'parts'){
+        var askLabel = q.askFor === 'naming'
+          ? 'the naming part (who or what it’s about)'
+          : 'the telling part (what they do)';
+        var optionsHtml = q.options.map(function(opt, i){
+          return '<button type="button" class="option-row" data-key="' + opt.key + '"><span class="opt-letter">' + LETTERS[i] + '</span><span class="opt-text">' + opt.text + '</span></button>';
+        }).join('');
+        var printOptionsHtml = q.options.map(function(opt, i){
+          return '<div class="print-option' + (opt.key === q.askFor ? ' is-answer' : '') + '"><span class="print-check"></span><span class="opt-text">' + LETTERS[i] + '. ' + opt.text + '</span></div>';
+        }).join('');
+        card.innerHTML =
+          '<span class="num-badge">#' + (idx + 1) + '</span>' +
+          '<div class="word-prompt">In the sentence: <strong>"' + q.full + '"</strong><br>Which words are ' + askLabel + '?</div>' +
+          '<div class="options">' + optionsHtml + '</div>' +
+          '<div class="print-only"><div class="print-options">' + printOptionsHtml + '</div></div>';
+
+        var buttons = Array.prototype.slice.call(card.querySelectorAll('.option-row'));
+        buttons.forEach(function(btn){
+          btn.addEventListener('click', function(){
+            buttons.forEach(function(b){ b.classList.remove('is-selected'); });
+            btn.classList.add('is-selected');
+            card.classList.remove('is-correct', 'is-incorrect');
+            els.scoreLine.hidden = true;
+          });
+        });
+
+      } else {
+        var pOptionsHtml = q.options.map(function(opt, i){
+          return '<button type="button" class="option-row" data-key="' + opt.key + '"><span class="opt-letter">' + LETTERS[i] + '</span><span class="opt-text">' + opt.label + '</span></button>';
+        }).join('');
+        var pPrintOptionsHtml = q.options.map(function(opt, i){
+          return '<div class="print-option' + (opt.key === q.correctKey ? ' is-answer' : '') + '"><span class="print-check"></span><span class="opt-text">' + LETTERS[i] + '. ' + opt.label + '</span></div>';
+        }).join('');
+        card.innerHTML =
+          '<span class="num-badge">#' + (idx + 1) + '</span>' +
+          '<div class="word-prompt">How should this sentence end?<br><strong>"' + q.text + '&hellip;"</strong></div>' +
+          '<div class="options">' + pOptionsHtml + '</div>' +
+          '<div class="print-only"><div class="print-options">' + pPrintOptionsHtml + '</div></div>';
+
+        var pButtons = Array.prototype.slice.call(card.querySelectorAll('.option-row'));
+        pButtons.forEach(function(btn){
+          btn.addEventListener('click', function(){
+            pButtons.forEach(function(b){ b.classList.remove('is-selected'); });
+            btn.classList.add('is-selected');
+            card.classList.remove('is-correct', 'is-incorrect');
+            els.scoreLine.hidden = true;
+          });
+        });
+      }
+
+      els.grid.appendChild(card);
+    });
+  }
+
+  els.checkBtn.addEventListener('click', function(){
+    var mode = currentMode();
+    var cards = Array.prototype.slice.call(els.grid.querySelectorAll('.sentence-card'));
+    if (!cards.length) return;
+    var correctCount = 0;
+
+    cards.forEach(function(card, idx){
+      var q = questions[idx];
+      var ok = false;
+      if (q.type === 'order'){
+        ok = !!card._getAnswer && card._getAnswer() === card._correctAnswer;
+      } else if (q.type === 'parts'){
+        var sel = card.querySelector('.option-row.is-selected');
+        ok = !!sel && sel.getAttribute('data-key') === q.askFor;
+      } else {
+        var selP = card.querySelector('.option-row.is-selected');
+        ok = !!selP && selP.getAttribute('data-key') === q.correctKey;
+      }
+      card.classList.remove('is-correct', 'is-incorrect');
+      card.classList.add(ok ? 'is-correct' : 'is-incorrect');
+      if (ok) correctCount++;
+    });
+
+    var total = cards.length;
+    els.scoreLine.hidden = false;
+    els.scoreLine.textContent = correctCount === total
+      ? correctCount + ' out of ' + total + ' correct — great sentence work! 🎉'
+      : correctCount + ' out of ' + total + ' correct — keep practicing!';
+  });
+
+  els.modeInputs.forEach(function(i){ i.addEventListener('change', newSet); });
+  els.levelInputs.forEach(function(i){ i.addEventListener('change', newSet); });
+  els.countSelect.addEventListener('change', newSet);
+  els.newBtn.addEventListener('click', newSet);
+
+  /* ---------- Print ---------- */
+  function printInNewWindow(bodyClass){
+    var bodyClone = document.body.cloneNode(true);
+    Array.prototype.slice.call(bodyClone.querySelectorAll('script')).forEach(function(s){ s.remove(); });
+    var printWin = window.open('', '_blank');
+    if (!printWin){
+      document.body.classList.add(bodyClass);
+      window.print();
+      document.body.classList.remove(bodyClass);
+      return;
+    }
+    printWin.document.open();
+    printWin.document.write(
+      '<!doctype html><html><head><meta charset="utf-8">' + document.head.innerHTML + '</head>' +
+      '<body class="' + bodyClass + '">' + bodyClone.innerHTML + '</body></html>'
+    );
+    printWin.document.close();
+    var fired = false;
+    function go(){ if (fired) return; fired = true; printWin.focus(); printWin.print(); }
+    printWin.onload = function(){ setTimeout(go, 200); };
+    setTimeout(go, 700);
+    printWin.onafterprint = function(){ try { printWin.close(); } catch(e){} };
+  }
+
+  els.printWorksheetBtn.addEventListener('click', function(){ printInNewWindow(''); });
+  els.printAnswersBtn.addEventListener('click', function(){ printInNewWindow('printing-answers'); });
+
+  newSet();
+})();
+</script>
