@@ -1,0 +1,601 @@
+<title>Blend Buddies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg: #EEF1F6; --bg-line: #D9E0E9; --surface: #FFFFFF; --surface-soft: #F5F7FA;
+    --ink: #1B2733; --ink-soft: #5C6B7A; --ink-faint: #93A0AC; --border: #DCE3EB;
+    --accent: #C1443A; --accent-ink: #FFFFFF; --accent-soft: #F7E1DE; --accent-soft-border: #EBC0BA;
+    --focus: #2F6F8F; --shadow: 220 30% 20%;
+    --good: #2E7D5B; --good-soft: #E3F3EB; --good-border: #B9E0CA;
+    --bad: #C1443A; --bad-soft: #F7E1DE; --bad-border: #EBC0BA;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg: #141B23; --bg-line: #202B36; --surface: #1C2530; --surface-soft: #212B37;
+      --ink: #E8EDF2; --ink-soft: #9AAAB8; --ink-faint: #64717E; --border: #2B3644;
+      --accent: #E2685C; --accent-ink: #1B0F0D; --accent-soft: #3A2422; --accent-soft-border: #55302C;
+      --focus: #6FB4D8; --shadow: 220 40% 2%;
+      --good: #5FCB96; --good-soft: #16281F; --good-border: #2C4A38;
+      --bad: #E2685C; --bad-soft: #3A2422; --bad-border: #55302C;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg: #141B23; --bg-line: #202B36; --surface: #1C2530; --surface-soft: #212B37;
+    --ink: #E8EDF2; --ink-soft: #9AAAB8; --ink-faint: #64717E; --border: #2B3644;
+    --accent: #E2685C; --accent-ink: #1B0F0D; --accent-soft: #3A2422; --accent-soft-border: #55302C;
+    --focus: #6FB4D8; --shadow: 220 40% 2%;
+    --good: #5FCB96; --good-soft: #16281F; --good-border: #2C4A38;
+    --bad: #E2685C; --bad-soft: #3A2422; --bad-border: #55302C;
+  }
+
+  *{ box-sizing: border-box; }
+  @media (prefers-reduced-motion: reduce){
+    *{ transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+  }
+
+  body{
+    margin: 0;
+    background:
+      repeating-linear-gradient(0deg, var(--bg-line) 0 1px, transparent 1px 28px),
+      repeating-linear-gradient(90deg, var(--bg-line) 0 1px, transparent 1px 28px),
+      var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap{ max-width: 980px; margin: 0 auto; padding: 40px 24px 90px; }
+
+  .home-link{
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 600; color: var(--ink-soft);
+    text-decoration: none; margin-bottom: 14px;
+  }
+  .home-link:hover{ color: var(--accent); }
+  .home-link:focus-visible{ outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+
+  .app-header{ display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+  .app-header h1{
+    font-family: "Fraunces", ui-serif, Georgia, serif; font-weight: 700;
+    font-size: clamp(28px, 4vw, 40px); margin: 0 0 4px; letter-spacing: -0.01em; text-wrap: balance;
+  }
+  .eyebrow{
+    font-family: "IBM Plex Mono", monospace; font-size: 11.5px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 8px;
+  }
+  .app-header p{ margin: 0; color: var(--ink-soft); font-size: 15px; max-width: 54ch; }
+  .badge{
+    font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--ink-soft); border: 1px solid var(--border); border-radius: 999px;
+    padding: 5px 12px; background: var(--surface); white-space: nowrap;
+  }
+
+  .panel{
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+    box-shadow: 0 1px 2px hsl(var(--shadow) / 0.06), 0 8px 24px hsl(var(--shadow) / 0.08);
+  }
+  .panel + .panel{ margin-top: 20px; }
+
+  .field-group{ margin-bottom: 22px; }
+  .field-group:last-child{ margin-bottom: 0; }
+  .field-label{
+    display: block; font-size: 12px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.07em; color: var(--ink-soft); margin-bottom: 10px;
+  }
+  .diff-hint{ margin: 10px 0 0; font-size: 13px; color: var(--ink-faint); font-family: "IBM Plex Mono", monospace; }
+
+  .seg{ display: inline-flex; border: 1.5px solid var(--border); border-radius: 10px; padding: 3px; background: var(--surface-soft); gap: 3px; flex-wrap: wrap; }
+  .seg input{ position: absolute; opacity: 0; pointer-events: none; }
+  .seg label{
+    padding: 8px 16px; font-size: 13px; font-weight: 600; border-radius: 7px; cursor: pointer;
+    color: var(--ink-soft); transition: background .15s ease, color .15s ease;
+  }
+  .seg input:checked + label{ background: var(--accent); color: var(--accent-ink); }
+  .seg input:focus-visible + label{ outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  select.count-select{
+    font: inherit; font-family: "IBM Plex Mono", monospace; font-size: 14px; color: var(--ink);
+    background: var(--surface-soft); border: 1.5px solid var(--border); border-radius: 10px; padding: 9px 14px; cursor: pointer;
+  }
+  select.count-select:focus-visible{ outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* ---------- Pattern chips ---------- */
+  .pattern-groups{ display: flex; flex-direction: column; gap: 14px; }
+  .pattern-group-label{
+    font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 600; color: var(--ink-faint);
+    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px;
+  }
+  .pattern-grid{ display: flex; flex-wrap: wrap; gap: 8px; }
+  .pattern-chip input{ position: absolute; opacity: 0; pointer-events: none; }
+  .pattern-chip label{
+    display: inline-flex; align-items: center; justify-content: center; min-width: 46px;
+    padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 999px; background: var(--surface-soft);
+    font-family: "IBM Plex Mono", monospace; font-weight: 700; font-size: 14px; color: var(--ink-soft);
+    cursor: pointer; transition: background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .pattern-chip input:checked + label{ background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .pattern-chip input:focus-visible + label{ outline: 2px solid var(--focus); outline-offset: 2px; }
+  .chip-actions{ display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+  .btn{
+    font: inherit; font-weight: 600; font-size: 13.5px; border-radius: 10px; padding: 10px 18px;
+    border: 1.5px solid transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+    transition: transform .1s ease, background .15s ease, border-color .15s ease;
+  }
+  .btn:active{ transform: translateY(1px); }
+  .btn:focus-visible{ outline: 2px solid var(--focus); outline-offset: 2px; }
+  .btn-primary{ background: var(--accent); color: var(--accent-ink); }
+  .btn-primary:hover{ filter: brightness(1.05); }
+  .btn-ghost{ background: transparent; border-color: var(--border); color: var(--ink); }
+  .btn-ghost:hover{ border-color: var(--ink-faint); }
+
+  .actions-row{ display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; flex-wrap: wrap; }
+  .toolbar-btns{ display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ---------- Sheet ---------- */
+  .sheet-toolbar{ display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 32px 0 14px; flex-wrap: wrap; }
+  .sheet-toolbar h2{ font-family: "Fraunces", serif; font-size: 20px; font-weight: 600; margin: 0; }
+
+  .sheet{
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 36px 40px;
+    box-shadow: 0 1px 2px hsl(var(--shadow) / 0.06), 0 8px 24px hsl(var(--shadow) / 0.08);
+  }
+  .sheet-head{
+    display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid var(--ink);
+    padding-bottom: 14px; margin-bottom: 26px; gap: 20px; flex-wrap: wrap;
+  }
+  .sheet-head .title-block h3{ font-family: "Fraunces", serif; font-size: 22px; margin: 0 0 4px; }
+  .sheet-head .title-block .meta{
+    font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--ink-soft);
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .id-lines{ display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--ink-soft); min-width: 200px; }
+  .id-lines .line{ display: flex; align-items: baseline; gap: 8px; }
+  .id-lines .line .rule{ flex: 1; border-bottom: 1px solid var(--ink-faint); height: 1px; }
+
+  .empty-state{ text-align: center; padding: 40px 20px; color: var(--ink-faint); font-size: 14px; }
+
+  .blend-grid{ display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+  .blend-card{
+    display: flex; flex-direction: column; gap: 14px;
+    border: 1.5px solid var(--border); border-radius: 14px; padding: 18px 16px 20px;
+    background: var(--surface-soft); break-inside: avoid;
+  }
+  .blend-card .num-badge{ font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--ink-faint); font-weight: 600; }
+  .blend-card.is-correct{ border-color: var(--good-border); background: var(--good-soft); }
+  .blend-card.is-incorrect{ border-color: var(--bad-border); background: var(--bad-soft); }
+
+  .word-prompt{ font-size: 14.5px; text-align: center; color: var(--ink); }
+  .word-prompt strong{ font-family: "IBM Plex Mono", monospace; color: var(--accent); font-size: 18px; }
+
+  .options{ display: flex; flex-direction: column; gap: 8px; }
+  .option-row{
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--surface);
+    cursor: pointer; font: inherit; font-family: "IBM Plex Mono", monospace; font-weight: 700; font-size: 14px; color: var(--ink);
+    transition: background .15s ease, border-color .15s ease;
+  }
+  .option-row .opt-letter{
+    display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+    border-radius: 50%; background: var(--surface-soft); border: 1.5px solid var(--border); font-size: 12px; flex-shrink: 0;
+  }
+  .option-row.is-selected{ border-color: var(--accent); background: var(--accent-soft); }
+  .option-row.is-selected .opt-letter{ background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .option-row:focus-visible{ outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .fill-row{
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    font-family: "IBM Plex Mono", monospace; font-size: 22px; font-weight: 700; color: var(--ink);
+  }
+  .blend-input{
+    width: 64px; height: 46px; text-align: center; font: inherit; font-size: 20px; font-weight: 700;
+    color: var(--accent); background: var(--surface); border: 1.5px solid var(--border); border-radius: 8px; padding: 0;
+  }
+  .blend-input:focus-visible{ outline: 2px solid var(--focus); outline-offset: 1px; }
+  .word-remainder{ letter-spacing: 0.02em; }
+
+  /* Print-only static answer areas */
+  .print-only{ display: none; }
+  .fill-row-print{ display: flex; align-items: center; justify-content: center; gap: 4px; font-family: "IBM Plex Mono", monospace; font-size: 22px; font-weight: 700; }
+  .blend-blank-box{ display: inline-block; width: 58px; height: 44px; border: 1.5px solid var(--ink-faint); border-radius: 8px; }
+  .key-value{ display: none; }
+
+  .score-line{
+    margin-top: 6px; padding: 12px 16px; border-radius: 10px; background: var(--surface-soft);
+    border: 1px solid var(--border); font-size: 14px; font-weight: 600; text-align: center;
+  }
+
+  footer.page-footer{ margin-top: 40px; text-align: center; font-size: 12.5px; color: var(--ink-faint); }
+
+  @media print{
+    body{ background: #fff !important; }
+    .no-print{ display: none !important; }
+    .wrap{ max-width: none; padding: 0; margin: 0; }
+    .sheet{ box-shadow: none; border: none; border-radius: 0; padding: 0; }
+    .sheet-toolbar{ display: none !important; }
+    .blend-card{ background: #fff !important; border-color: var(--border) !important; }
+
+    .print-only{ display: block; }
+    .options{ display: none !important; }
+    .fill-row{ display: none !important; }
+
+    .option-row{ display: none !important; }
+    .print-options{ display: flex !important; flex-direction: column; gap: 8px; }
+    .print-option{ display: flex; align-items: center; gap: 10px; font-family: "IBM Plex Mono", monospace; font-weight: 700; font-size: 14px; }
+    .print-option .print-check{ width: 16px; height: 16px; border: 1.5px solid var(--ink-faint); border-radius: 3px; flex-shrink: 0; }
+    body.printing-answers .print-option.is-answer{ color: var(--good); }
+    body.printing-answers .print-option.is-answer .print-check{ background: var(--good); border-color: var(--good); }
+
+    body.printing-answers .key-value{ display: block !important; font-family: "IBM Plex Mono", monospace; font-weight: 700; font-size: 17px; color: var(--good); text-align: center; }
+    body:not(.printing-answers) .key-value{ display: none !important; }
+  }
+</style>
+
+<div class="wrap">
+
+  <a class="home-link no-print" href="index.html">&larr; Home Room</a>
+
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">Reading &amp; Writing</p>
+      <h1>Blend Buddies 🧩</h1>
+      <p>Practice beginning blends like "sp" and "st", digraphs like "ch" and "sh", and endings like "ing" &mdash; spot the sound, or fill in the missing letters.</p>
+    </div>
+    <span class="badge" id="statusBadge">Spot the sound</span>
+  </header>
+
+  <section class="panel no-print" aria-labelledby="controls-heading">
+    <h2 id="controls-heading" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Blend Buddies settings</h2>
+
+    <div class="field-group">
+      <span class="field-label">Activity</span>
+      <div class="seg" role="radiogroup" aria-label="Activity">
+        <input type="radio" name="mode" id="mode-spot" value="spot" checked>
+        <label for="mode-spot">Spot the sound</label>
+        <input type="radio" name="mode" id="mode-fill" value="fill">
+        <label for="mode-fill">Fill in the blend</label>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">Which patterns</span>
+      <div class="pattern-groups" id="patternGroups"></div>
+      <div class="chip-actions">
+        <button class="btn btn-ghost" id="selectAllBtn" type="button">Select all</button>
+        <button class="btn btn-ghost" id="clearBtn" type="button">Clear selection</button>
+        <button class="btn btn-ghost" id="easyBtn" type="button">Just the easy ones</button>
+      </div>
+      <p class="diff-hint">Pick at least 3 patterns for the best variety in "Spot the sound."</p>
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">How many questions</span>
+      <select class="count-select" id="countSelect">
+        <option value="6">6</option>
+        <option value="8" selected>8</option>
+        <option value="10">10</option>
+        <option value="12">12</option>
+      </select>
+    </div>
+
+    <div class="actions-row">
+      <button class="btn btn-primary" id="newBtn" type="button">🎲 New Set</button>
+      <div class="toolbar-btns">
+        <button class="btn btn-ghost" id="checkBtn" type="button">Check my answers</button>
+        <button class="btn btn-ghost" id="printWorksheetBtn" type="button">Print worksheet</button>
+        <button class="btn btn-ghost" id="printAnswersBtn" type="button">Print answer key</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="sheet-toolbar no-print">
+    <h2>Preview</h2>
+  </div>
+
+  <section class="blend-section">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="title-block">
+          <h3>Blend Buddies</h3>
+          <div class="meta" id="sheetMeta">Spot the sound</div>
+        </div>
+        <div class="id-lines">
+          <div class="line"><span>Name</span><span class="rule"></span></div>
+          <div class="line"><span>Date</span><span class="rule"></span></div>
+        </div>
+      </div>
+
+      <div class="blend-grid" id="blendGrid"></div>
+
+      <div class="score-line no-print" id="scoreLine" hidden></div>
+    </div>
+  </section>
+
+  <footer class="page-footer no-print">Each set is generated fresh &mdash; hit "New Set" any time for more practice.</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var PATTERNS = {
+    bl: { group: 'blend', position: 'start', words: ['black','blue','blanket','bloom','blow','blend'] },
+    cl: { group: 'blend', position: 'start', words: ['clap','cloud','clip','class','climb','cliff'] },
+    fl: { group: 'blend', position: 'start', words: ['flag','flower','floor','fly','flip','flame'] },
+    gl: { group: 'blend', position: 'start', words: ['glass','glue','glow','globe','glove','gleam'] },
+    pl: { group: 'blend', position: 'start', words: ['plane','plant','play','plate','plus','plug'] },
+    sl: { group: 'blend', position: 'start', words: ['sled','slide','sleep','slip','slow','slim'] },
+    br: { group: 'blend', position: 'start', words: ['brush','bread','bridge','brown','branch','broom'] },
+    cr: { group: 'blend', position: 'start', words: ['crab','cry','crown','crash','crib','crayon'] },
+    dr: { group: 'blend', position: 'start', words: ['drum','drop','dress','drive','dream','drip'] },
+    fr: { group: 'blend', position: 'start', words: ['frog','fruit','fry','frown','free','frost'] },
+    gr: { group: 'blend', position: 'start', words: ['grape','grass','green','grow','grin','grill'] },
+    tr: { group: 'blend', position: 'start', words: ['train','tree','trip','trap','trail','tray'] },
+    sc: { group: 'blend', position: 'start', words: ['scarf','scale','scoop','scab','scan','scoot'] },
+    sk: { group: 'blend', position: 'start', words: ['skate','skip','skirt','sky','skull','skill'] },
+    sm: { group: 'blend', position: 'start', words: ['smile','smoke','small','smell','smash','smart'] },
+    sn: { group: 'blend', position: 'start', words: ['snail','snake','snow','sneeze','snap','sniff'] },
+    sp: { group: 'blend', position: 'start', words: ['spider','spoon','spin','spot','sport','spark'] },
+    st: { group: 'blend', position: 'start', words: ['star','stop','stove','stair','store','stone'] },
+    sw: { group: 'blend', position: 'start', words: ['swim','swift','sweet','swan','sweater','sweep'] },
+    ch: { group: 'digraph', position: 'start', words: ['chair','cheese','chip','cherry','church','chalk'] },
+    sh: { group: 'digraph', position: 'start', words: ['ship','shoe','shell','shark','sheep','shirt'] },
+    th: { group: 'digraph', position: 'start', words: ['thumb','three','throw','thin','that','this'] },
+    wh: { group: 'digraph', position: 'start', words: ['whale','wheel','whistle','white','wheat','whip'] },
+    ing: { group: 'ending', position: 'end', words: ['jumping','singing','running','reading','eating','hopping'] },
+    nk: { group: 'ending', position: 'end', words: ['pink','sink','bank','wink','tank','junk'] },
+    ck: { group: 'ending', position: 'end', words: ['duck','rock','sock','kick','lock','neck'] },
+    mp: { group: 'ending', position: 'end', words: ['jump','lamp','camp','bump','ramp','limp'] }
+  };
+  var GROUP_ORDER = ['blend', 'digraph', 'ending'];
+  var GROUP_LABEL = { blend: 'Beginning blends', digraph: 'Digraphs', ending: 'Endings' };
+  var EASY_PATTERNS = ['bl', 'cl', 'fl', 'sp', 'st', 'sh', 'ch', 'ing'];
+  var LETTERS = ['A', 'B', 'C'];
+  var MODE_LABEL = { spot: 'Spot the sound', fill: 'Fill in the blend' };
+
+  var els = {
+    modeInputs: Array.prototype.slice.call(document.querySelectorAll('input[name="mode"]')),
+    patternGroups: document.getElementById('patternGroups'),
+    selectAllBtn: document.getElementById('selectAllBtn'),
+    clearBtn: document.getElementById('clearBtn'),
+    easyBtn: document.getElementById('easyBtn'),
+    countSelect: document.getElementById('countSelect'),
+    newBtn: document.getElementById('newBtn'),
+    checkBtn: document.getElementById('checkBtn'),
+    printWorksheetBtn: document.getElementById('printWorksheetBtn'),
+    printAnswersBtn: document.getElementById('printAnswersBtn'),
+    statusBadge: document.getElementById('statusBadge'),
+    sheetMeta: document.getElementById('sheetMeta'),
+    grid: document.getElementById('blendGrid'),
+    scoreLine: document.getElementById('scoreLine')
+  };
+
+  var questions = [];
+  var lastKey = '';
+
+  function buildPatternGrid(){
+    var html = '';
+    GROUP_ORDER.forEach(function(group){
+      var keys = Object.keys(PATTERNS).filter(function(k){ return PATTERNS[k].group === group; });
+      html += '<div class="pattern-group">' +
+        '<div class="pattern-group-label">' + GROUP_LABEL[group] + '</div>' +
+        '<div class="pattern-grid">' +
+        keys.map(function(k){
+          return '<span class="pattern-chip">' +
+            '<input type="checkbox" class="pattern-input" id="pat-' + k + '" value="' + k + '">' +
+            '<label for="pat-' + k + '">' + k + '</label>' +
+          '</span>';
+        }).join('') +
+        '</div></div>';
+    });
+    els.patternGroups.innerHTML = html;
+  }
+  buildPatternGrid();
+
+  var patternInputs = Array.prototype.slice.call(document.querySelectorAll('.pattern-input'));
+
+  function syncPatternChips(selected){
+    patternInputs.forEach(function(i){ i.checked = selected.indexOf(i.value) !== -1; });
+  }
+  syncPatternChips(EASY_PATTERNS);
+
+  function selectedPatterns(){
+    return patternInputs.filter(function(i){ return i.checked; }).map(function(i){ return i.value; });
+  }
+
+  function currentMode(){
+    var checked = els.modeInputs.filter(function(i){ return i.checked; })[0];
+    return checked ? checked.value : 'spot';
+  }
+
+  function shuffle(arr){
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function buildSpotQuestion(selected){
+    var correctKey = pick(selected);
+    var word = pick(PATTERNS[correctKey].words);
+    var pool = selected.filter(function(k){ return k !== correctKey; });
+    var distractors = shuffle(pool).slice(0, 2);
+    if (distractors.length < 2){
+      var allOther = Object.keys(PATTERNS).filter(function(k){ return k !== correctKey && distractors.indexOf(k) === -1; });
+      while (distractors.length < 2 && allOther.length){
+        var idx = Math.floor(Math.random() * allOther.length);
+        distractors.push(allOther.splice(idx, 1)[0]);
+      }
+    }
+    var options = shuffle([correctKey].concat(distractors));
+    return { type: 'spot', word: word, correctKey: correctKey, options: options, key: word + '|' + correctKey };
+  }
+
+  function buildFillQuestion(selected){
+    var key = pick(selected);
+    var word = pick(PATTERNS[key].words);
+    return { type: 'fill', word: word, key: key, position: PATTERNS[key].position, dedupe: word + '|' + key };
+  }
+
+  function newSet(){
+    var mode = currentMode();
+    var selected = selectedPatterns();
+    questions = [];
+    if (!selected.length){ render(mode, selected); return; }
+    var count = parseInt(els.countSelect.value, 10);
+    for (var i = 0; i < count; i++){
+      var q, attempts = 0, dedupe;
+      do {
+        q = mode === 'spot' ? buildSpotQuestion(selected) : buildFillQuestion(selected);
+        dedupe = mode === 'spot' ? q.key : q.dedupe;
+        attempts++;
+      } while (dedupe === lastKey && attempts < 6);
+      lastKey = dedupe;
+      questions.push(q);
+    }
+    render(mode, selected);
+  }
+
+  function wordRemainder(word, pattern, position){
+    return position === 'start' ? word.slice(pattern.length) : word.slice(0, word.length - pattern.length);
+  }
+
+  function render(mode, selected){
+    els.statusBadge.textContent = MODE_LABEL[mode];
+    els.sheetMeta.textContent = MODE_LABEL[mode] + ' · ' + selected.length + ' pattern' + (selected.length === 1 ? '' : 's') + ' selected';
+    els.scoreLine.hidden = true;
+    els.grid.innerHTML = '';
+
+    if (!selected.length){
+      els.grid.innerHTML = '<div class="empty-state">Pick at least one pattern above, then click "New Set."</div>';
+      return;
+    }
+    if (!questions.length){
+      els.grid.innerHTML = '<div class="empty-state">Click "New Set" to generate questions.</div>';
+      return;
+    }
+
+    questions.forEach(function(q, idx){
+      var card = document.createElement('div');
+      card.className = 'blend-card';
+      card.dataset.index = idx;
+
+      if (q.type === 'spot'){
+        var optionsHtml = q.options.map(function(key, i){
+          return '<button type="button" class="option-row" data-key="' + key + '"><span class="opt-letter">' + LETTERS[i] + '</span><span class="opt-text">' + key + '</span></button>';
+        }).join('');
+        var printOptionsHtml = q.options.map(function(key, i){
+          return '<div class="print-option' + (key === q.correctKey ? ' is-answer' : '') + '"><span class="print-check"></span><span>' + LETTERS[i] + '. ' + key + '</span></div>';
+        }).join('');
+        card.innerHTML =
+          '<span class="num-badge">#' + (idx + 1) + '</span>' +
+          '<div class="word-prompt">Which sound do you hear in <strong>"' + q.word + '"</strong>?</div>' +
+          '<div class="options">' + optionsHtml + '</div>' +
+          '<div class="print-only"><div class="print-options">' + printOptionsHtml + '</div></div>';
+
+        var buttons = Array.prototype.slice.call(card.querySelectorAll('.option-row'));
+        buttons.forEach(function(btn){
+          btn.addEventListener('click', function(){
+            buttons.forEach(function(b){ b.classList.remove('is-selected'); });
+            btn.classList.add('is-selected');
+            card.classList.remove('is-correct', 'is-incorrect');
+            els.scoreLine.hidden = true;
+          });
+        });
+
+      } else {
+        var remainder = wordRemainder(q.word, q.key, q.position);
+        var fillRow = q.position === 'start'
+          ? '<input type="text" maxlength="4" class="blend-input" aria-label="Missing letters"><span class="word-remainder">' + remainder + '</span>'
+          : '<span class="word-remainder">' + remainder + '</span><input type="text" maxlength="4" class="blend-input" aria-label="Missing letters">';
+        var printRow = q.position === 'start'
+          ? '<span class="blend-blank-box"></span><span class="word-remainder">' + remainder + '</span>'
+          : '<span class="word-remainder">' + remainder + '</span><span class="blend-blank-box"></span>';
+        card.innerHTML =
+          '<span class="num-badge">#' + (idx + 1) + '</span>' +
+          '<div class="word-prompt">Fill in the missing letters:</div>' +
+          '<div class="fill-row">' + fillRow + '</div>' +
+          '<div class="print-only"><div class="fill-row-print">' + printRow + '</div><div class="key-value">' + q.key + '</div></div>';
+
+        var input = card.querySelector('.blend-input');
+        input.addEventListener('input', function(){
+          card.classList.remove('is-correct', 'is-incorrect');
+          els.scoreLine.hidden = true;
+        });
+      }
+
+      els.grid.appendChild(card);
+    });
+  }
+
+  els.checkBtn.addEventListener('click', function(){
+    var mode = currentMode();
+    var cards = Array.prototype.slice.call(els.grid.querySelectorAll('.blend-card'));
+    if (!cards.length) return;
+    var correctCount = 0;
+
+    cards.forEach(function(card, idx){
+      var q = questions[idx];
+      var ok = false;
+      if (q.type === 'spot'){
+        var selected = card.querySelector('.option-row.is-selected');
+        ok = !!selected && selected.getAttribute('data-key') === q.correctKey;
+      } else {
+        var val = (card.querySelector('.blend-input').value || '').trim().toLowerCase();
+        ok = val !== '' && val === q.key.toLowerCase();
+      }
+      card.classList.remove('is-correct', 'is-incorrect');
+      card.classList.add(ok ? 'is-correct' : 'is-incorrect');
+      if (ok) correctCount++;
+    });
+
+    var total = cards.length;
+    els.scoreLine.hidden = false;
+    els.scoreLine.textContent = correctCount === total
+      ? correctCount + ' out of ' + total + ' correct — great blending! 🎉'
+      : correctCount + ' out of ' + total + ' correct — keep practicing!';
+  });
+
+  els.modeInputs.forEach(function(i){ i.addEventListener('change', newSet); });
+  patternInputs.forEach(function(i){ i.addEventListener('change', newSet); });
+  els.countSelect.addEventListener('change', newSet);
+  els.newBtn.addEventListener('click', newSet);
+
+  els.selectAllBtn.addEventListener('click', function(){ syncPatternChips(Object.keys(PATTERNS)); newSet(); });
+  els.clearBtn.addEventListener('click', function(){ syncPatternChips([]); newSet(); });
+  els.easyBtn.addEventListener('click', function(){ syncPatternChips(EASY_PATTERNS); newSet(); });
+
+  /* ---------- Print ---------- */
+  function printInNewWindow(bodyClass){
+    var bodyClone = document.body.cloneNode(true);
+    Array.prototype.slice.call(bodyClone.querySelectorAll('script')).forEach(function(s){ s.remove(); });
+    var printWin = window.open('', '_blank');
+    if (!printWin){
+      document.body.classList.add(bodyClass);
+      window.print();
+      document.body.classList.remove(bodyClass);
+      return;
+    }
+    printWin.document.open();
+    printWin.document.write(
+      '<!doctype html><html><head><meta charset="utf-8">' + document.head.innerHTML + '</head>' +
+      '<body class="' + bodyClass + '">' + bodyClone.innerHTML + '</body></html>'
+    );
+    printWin.document.close();
+    var fired = false;
+    function go(){ if (fired) return; fired = true; printWin.focus(); printWin.print(); }
+    printWin.onload = function(){ setTimeout(go, 200); };
+    setTimeout(go, 700);
+    printWin.onafterprint = function(){ try { printWin.close(); } catch(e){} };
+  }
+
+  els.printWorksheetBtn.addEventListener('click', function(){ printInNewWindow(''); });
+  els.printAnswersBtn.addEventListener('click', function(){ printInNewWindow('printing-answers'); });
+
+  newSet();
+})();
+</script>
