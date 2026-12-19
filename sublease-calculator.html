@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Sublease Income Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: inputs on the left, live results on the right; stacks to one column on phones */
+:root{
+  color-scheme:light;
+  --bg:#f3f6f6; --surface:#ffffff; --fg:#14232a; --muted:#5a6d74; --line:#d9e2e3;
+  --accent:#0d7c86; --accent-soft:#d6eef0; --bar-muted:#a9c6ca;
+  --good:#1f8a4c; --bad:#c2412d; --base:#8a5a00;
+  --f-ui:"Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --f-num:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0c1619; --surface:#132226; --fg:#e4eff0; --muted:#93a9ae; --line:#24383d;
+  --accent:#3fc1cb; --accent-soft:#163a3f; --bar-muted:#2f5a60;
+  --good:#4cc47f; --bad:#ef7a65; --base:#e0b45a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c1619; --surface:#132226; --fg:#e4eff0; --muted:#93a9ae; --line:#24383d;
+  --accent:#3fc1cb; --accent-soft:#163a3f; --bar-muted:#2f5a60;
+  --good:#4cc47f; --bad:#ef7a65; --base:#e0b45a; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+img{max-width:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-ui);font-size:15px;line-height:1.45;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:20px 40px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+header h1{font-size:1.6rem;margin:0;text-wrap:balance;letter-spacing:-.01em}
+header p{margin:4px 0 0;color:var(--muted);max-width:65ch}
+.grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+fieldset+fieldset{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+legend{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:8px;padding:0}
+label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--muted);min-width:0}
+label.full{grid-column:1/-1}
+select{font-family:var(--f-ui);font-size:.88rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 8px;width:100%}
+select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#famtbl{min-width:560px}
+input[type=number],input[type=text]{font-family:var(--f-num);font-size:.95rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 8px;width:100%}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.check{flex-direction:row;align-items:center;gap:8px;color:var(--fg);font-size:.86rem}
+.check input{accent-color:var(--accent);width:16px;height:16px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+button{font-family:var(--f-ui);font-size:.86rem;font-weight:600;border-radius:6px;padding:8px 12px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.presets button{font-weight:500;font-size:.8rem;padding:6px 10px}
+.results{display:flex;flex-direction:column;gap:20px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.tile .k{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.tile .v{font-family:var(--f-num);font-size:1.35rem;font-weight:500;margin-top:4px;font-variant-numeric:tabular-nums}
+.tile .s{font-size:.78rem;color:var(--muted);margin-top:2px}
+.tile .d{font-family:var(--f-num);font-size:.78rem;margin-top:4px}
+.up{color:var(--good)} .down{color:var(--bad)}
+.tile.lead{border-color:var(--accent);background:var(--accent-soft)}
+h2{font-size:1rem;margin:0 0 4px}
+.note{color:var(--muted);font-size:.82rem;margin:0}
+.chartbox{overflow-x:auto}
+svg text{font-family:var(--f-ui)}
+.tablebox{overflow-x:auto;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:.84rem;min-width:860px}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+td{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+tr.payoff td{background:var(--accent-soft)}
+td.neg{color:var(--bad)}
+.warn{color:var(--bad);font-size:.85rem;margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.8rem;color:var(--muted);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:2px;display:inline-block}
+footer{color:var(--muted);font-size:.78rem;max-width:80ch}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Sublease Income Calculator</h1>
+    <p>Model a long-term sublease: what the tenant pays, what you owe, how fast debts clear and what you keep after tax. The numbers below are examples, so type in your own. Pin a scenario as a baseline to compare others against it. Your inputs are saved in this browser only.</p>
+  </header>
+
+  <div class="grid">
+    <form class="panel" id="form" autocomplete="off">
+      <div class="presets" aria-label="Quick scenarios">
+        <button type="button" data-preset="p2">2% a year</button>
+        <button type="button" data-preset="p3">3% a year</button>
+        <button type="button" data-preset="p5">15% every 5 years</button>
+        <button type="button" data-preset="pup">Upfront payment, same rent</button>
+        <button type="button" data-preset="pbig">Big upfront, flat rent 25% lower</button>
+      </div>
+
+      <fieldset>
+        <legend>Tenant deal</legend>
+        <label>Starting rent / month<input type="number" id="rent" step="500" min="0"></label>
+        <label>Lease term (years)<input type="number" id="term" step="1" min="1" max="40"></label>
+        <label>Rent increase %<input type="number" id="inc" step="0.5" min="0"></label>
+        <label>Increase every (years)<input type="number" id="every" step="1" min="1"></label>
+        <label class="full">Upfront payment from tenant<input type="number" id="upfront" step="10000" min="0"></label>
+        <label class="check full"><input type="checkbox" id="prepay"> Put spare day-one cash toward the loan</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your ongoing costs</legend>
+        <label>Landlord rent / month<input type="number" id="ll" step="100" min="0"></label>
+        <label>Landlord increase %/yr<input type="number" id="llinc" step="0.5" min="0"></label>
+        <label class="full">Insurance / month<input type="number" id="ins" step="100" min="0"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Debt and closing</legend>
+        <label>Loan balance<input type="number" id="loan" step="10000" min="0"></label>
+        <label>Loan rate %<input type="number" id="rate" step="0.25" min="0"></label>
+        <label>Loan payment / month<input type="number" id="pmt" step="500" min="0"></label>
+        <label>Debts due now<input type="number" id="due" step="10000" min="0"></label>
+        <label>Liquidation proceeds<input type="number" id="liq" step="10000" min="0"></label>
+        <label>Discount rate %<input type="number" id="disc" step="0.5" min="0"></label>
+      </fieldset>
+      <p class="note" style="margin-top:8px">Debts due now = short-term debts and closing costs, such as an overdraft, credit cards and staff payouts. The discount rate converts future rent into today's money.</p>
+
+      <fieldset>
+        <legend>Tax and payout</legend>
+        <label class="full">Lease held in
+          <select id="entity"><option value="nv">Company (N.V., 34.5% profit tax)</option><option value="spf">Foundation (SPF, no profit tax if passive)</option></select>
+        </label>
+        <label>People receiving pay<input type="number" id="people" step="1" min="1"></label>
+        <label>Amounts are in
+          <select id="cur"><option value="usd">USD</option><option value="xcg">XCG (guilders)</option></select>
+        </label>
+        <label class="full">How payouts are taxed
+          <select id="dtax"><option value="sr">19.5% special rate (resident)</option><option value="br">Regular income tax brackets</option><option value="nr">Not taxed in Sint Maarten (living abroad)</option></select>
+        </label>
+        <label data-nv>Tax losses available<input type="number" id="losses" step="10000" min="0"></label>
+        <label data-nv class="full">Building depreciation / year<input type="number" id="depr" step="5000" min="0"></label>
+        <label class="check full"><input type="checkbox" id="tot"> Absorb the 5% turnover tax on rent (instead of charging it on top)</label>
+      </fieldset>
+      <p class="note" style="margin-top:8px">Company profits are taxed at 34.5% after rent costs, insurance, loan interest and depreciation. Money owed to family is repaid before payouts, and the principal is tax-free. Payouts to Sint Maarten residents from a company you own 5%+ of, or from an SPF, use the 19.5% special rate. Living abroad, the other country's tax is not included.</p>
+
+      <fieldset data-nv>
+        <legend>Money owed to family</legend>
+        <label class="full">Name<input type="text" id="l1n"></label>
+        <label>Amount owed<input type="number" id="l1a" step="10000" min="0"></label>
+        <label>Interest %/yr<input type="number" id="l1r" step="0.5" min="0"></label>
+        <label class="full">Name<input type="text" id="l2n"></label>
+        <label>Amount owed<input type="number" id="l2a" step="10000" min="0"></label>
+        <label>Interest %/yr<input type="number" id="l2r" step="0.5" min="0"></label>
+        <label class="full">Repay up to / month (0 = all spare cash)<input type="number" id="rmax" step="1000" min="0"></label>
+      </fieldset>
+      <p class="note" data-nv style="margin-top:8px">Repayments are shared between the two in proportion to what each is owed. Any spare cash above the monthly limit is paid out as taxable income.</p>
+
+      <div class="btns">
+        <button type="button" class="primary" id="pin">Pin as baseline</button>
+        <button type="button" id="unpin" hidden>Clear baseline</button>
+        <button type="button" id="reset">Reset to examples</button>
+      </div>
+    </form>
+
+    <div class="results">
+      <div class="tiles" id="tiles"></div>
+      <p class="warn" id="warn" hidden></p>
+
+      <section class="panel">
+        <h2>Net income per month, by year</h2>
+        <p class="note" id="chartnote"></p>
+        <div class="chartbox" id="chart"></div>
+        <div class="legend" id="legend"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Year-by-year schedule</h2>
+        <p class="note">Net = tenant rent − landlord rent − insurance − loan payments. Tax = profit tax (company only) + tax on payouts. In pocket = what is paid out after both, including money owed to family repaid tax-free. The highlighted row is the year the loan is paid off.</p>
+        <div class="tablebox"><table id="tbl"></table></div>
+      </section>
+
+      <section class="panel">
+        <h2>Family repayment plan</h2>
+        <p class="note" id="famnote"></p>
+        <div class="tablebox" id="fambox"><table id="famtbl"></table></div>
+      </section>
+    </div>
+  </div>
+
+  <footer>Estimates for planning only, not tax or legal advice. Tax figures use Sint Maarten 2026 rates: 34.5% profit tax, a 19.5% special rate for SPF and substantial-shareholding income, and income tax brackets including surtax, with 1 USD = 1.79 XCG.</footer>
+</div>
+
+<script>
+const DEFAULTS={rent:20000,term:15,inc:2,every:1,upfront:0,prepay:true,ll:6000,llinc:0,ins:1000,loan:350000,rate:6,pmt:5000,due:80000,liq:90000,disc:8,
+  entity:'nv',people:2,cur:'usd',dtax:'sr',losses:0,depr:0,tot:false,
+  l1n:'Lender 1',l1a:100000,l1r:0,l2n:'Lender 2',l2a:50000,l2r:0,rmax:0};
+const PROFIT_TAX=0.345, SPECIAL_RATE=0.195, TURNOVER=0.05, XCG_PER_USD=1.79;
+// 2026 Sint Maarten income tax brackets in XCG (incl. surtax): [upper limit, rate]
+const BRACKETS=[[36576,.125],[54864,.20],[76200,.2625],[114297,.3375],[161540,.40],[Infinity,.475]];
+function bracketTax(incomeXcg){let t=0,lo=0;for(const [hi,r] of BRACKETS){if(incomeXcg>lo)t+=(Math.min(incomeXcg,hi)-lo)*r;lo=hi;}return t;}
+const round=(n,step)=>Math.round(n/step)*step;
+// Quick scenarios work from the rent currently entered
+const PRESETS={
+  p2:v=>({inc:2,every:1,upfront:0}),
+  p3:v=>({inc:3,every:1,upfront:0}),
+  p5:v=>({inc:15,every:5,upfront:0}),
+  pup:v=>({upfront:round(v.rent*7.5,10000)}),
+  pbig:v=>({rent:round(v.rent*0.75,500),inc:0,every:1,upfront:round(v.rent*37.5,10000)})
+};
+const ids=Object.keys(DEFAULTS);
+const $=id=>document.getElementById(id);
+const STORE='sublease-calc';
+let baseline=null;
+
+function load(){
+  let s=null; try{s=JSON.parse(localStorage.getItem(STORE)||'null')}catch(e){}
+  set(Object.assign({},DEFAULTS,s&&s.v||{}));
+  baseline=s&&s.b||null;
+}
+function save(){try{localStorage.setItem(STORE,JSON.stringify({v:read(),b:baseline}))}catch(e){}}
+function set(v){ids.forEach(k=>{const el=$(k); if(el.type==='checkbox') el.checked=!!v[k]; else el.value=v[k];});}
+function read(){const v={};ids.forEach(k=>{const el=$(k); v[k]=el.type==='checkbox'?el.checked:(el.tagName==='SELECT'||el.type==='text'?el.value:(parseFloat(el.value)||0));});v.term=Math.max(1,Math.min(40,Math.round(v.term)));v.every=Math.max(1,Math.round(v.every));v.people=Math.max(1,Math.round(v.people));return v;}
+
+function calc(v){
+  const years=v.term, mi=v.rate/100/12, dm=v.disc/100/12;
+  let day1=v.upfront+v.liq-v.due, prepaid=0;
+  if(v.prepay && day1>0 && v.loan>0){prepaid=Math.min(day1,v.loan);day1-=prepaid;}
+  let bal=v.loan-prepaid, payoffMonth=bal<=0?0:null, interest=0, pv=day1, cum=day1;
+  const isNV=v.entity==='nv', tot=v.tot?TURNOVER:0, toXcg=v.cur==='usd'?XCG_PER_USD:1;
+  let lossBal=isNV?v.losses:0, coCash=0, pocketTotal=0, corpTotal=0, persTotal=0;
+  // Money the company owes family members (company only); interest accrues yearly and is added to what is owed
+  const fam=isNV?[{name:v.l1n||'Lender 1',bal:v.l1a,rate:v.l1r/100,start:v.l1a},{name:v.l2n||'Lender 2',bal:v.l2a,rate:v.l2r/100,start:v.l2a}]:[];
+  const famStart=fam.reduce((s,f)=>s+f.bal,0);
+  let famPaidOff=famStart>0?null:0, famRepaidTotal=0, famIntTotal=0;
+  const rows=[];
+  for(let y=0;y<years;y++){
+    const rent=v.rent*Math.pow(1+v.inc/100,Math.floor(y/v.every));
+    const ll=v.ll*Math.pow(1+v.llinc/100,y);
+    let loanPaid=0, intY=0;
+    for(let m=0;m<12;m++){
+      let p=0;
+      if(bal>0){const it=bal*mi;interest+=it;intY+=it;p=Math.min(v.pmt,bal+it);bal=bal+it-p;if(bal<=0.5){bal=0;if(payoffMonth===null)payoffMonth=y*12+m+1;}}
+      loanPaid+=p;
+      const net=rent*(1-tot)-ll-v.ins-p;
+      pv+=net/Math.pow(1+dm,y*12+m+1);
+    }
+    const netY=rent*12*(1-tot)-(ll+v.ins)*12-loanPaid; cum+=netY;
+    // Company profit tax (N.V. only): rent less costs, interest, depreciation; upfront payment taxed in year 1
+    const famInt=fam.map(f=>f.bal*f.rate), famIntSum=famInt.reduce((a,b)=>a+b,0);
+    fam.forEach((f,i)=>{f.bal+=famInt.at(i);});
+    let corpTax=0;
+    if(isNV){
+      let taxable=rent*12*(1-tot)-(ll+v.ins)*12-intY-famIntSum-v.depr+(y===0?v.upfront:0);
+      if(taxable>0){const use=Math.min(taxable,lossBal);lossBal-=use;taxable-=use;corpTax=taxable*PROFIT_TAX;}
+      else lossBal+=-taxable;
+    }
+    // Cash available to pay out this year (day-one cash added in year 1); shortfalls carried forward
+    coCash+=netY-corpTax+(y===0?day1:0);
+    const avail=Math.max(0,coCash); coCash-=avail;
+    // Family repayments come first (up to the monthly limit), shared in proportion to what each is owed
+    const owedNow=fam.reduce((s,f)=>s+f.bal,0);
+    const cap=v.rmax>0?v.rmax*12:Infinity;
+    const famPay=Math.min(avail,owedNow,cap);
+    const famRows=fam.map(f=>{const p=owedNow>0?famPay*f.bal/owedNow:0; f.bal=Math.max(0,f.bal-p); if(f.bal<1)f.bal=0; return {paid:p,bal:f.bal};});
+    const intPaid=Math.min(famPay,famIntSum);
+    famRepaidTotal+=famPay; famIntTotal+=intPaid;
+    if(famPaidOff===null&&fam.every(f=>f.bal===0)) famPaidOff=y+1;
+    const dividend=avail-famPay;
+    const taxablePay=dividend+intPaid;
+    let persTax=0;
+    if(v.dtax==='sr') persTax=taxablePay*SPECIAL_RATE;
+    else if(v.dtax==='br') persTax=bracketTax(taxablePay/v.people*toXcg)/toXcg*v.people;
+    const pocket=avail-persTax;
+    pocketTotal+=pocket; corpTotal+=corpTax; persTotal+=persTax;
+    rows.push({y:y+1,rent,ll,loanPaid,netY,netM:netY/12,cum,corpTax,persTax,pocket,pocketPP:pocket/v.people/12,famRows,famPay,dividend,
+      payoff:payoffMonth!==null&&Math.ceil(payoffMonth/12)===y+1&&payoffMonth>0});
+  }
+  const stillOwed=bal;
+  return {rows,day1,prepaid,payoffMonth,interest,total:cum,pv,stillOwed,year1:rows[0].netM,last:rows[rows.length-1],
+    pocketTotal,corpTotal,persTotal,people:v.people,taxTotal:corpTotal+persTotal,
+    fam:fam.map(f=>({name:f.name,start:f.start,left:f.bal})),famStart,famPaidOff,famRepaidTotal,famIntTotal};
+}
+
+const fmt=n=>{const a=Math.abs(n),s=n<0?'−':'';if(a>=1e6)return s+(a/1e6).toFixed(2)+'M';if(a>=1e4)return s+(a/1e3).toFixed(1)+'k';if(a>=1e3)return s+(a/1e3).toFixed(2)+'k';return s+Math.round(a);};
+const full=n=>(n<0?'−':'')+Math.round(Math.abs(n)).toLocaleString('en-US');
+const yrs=m=>m===null?'not in term':m===0?'day one':(m/12).toFixed(1)+' yrs';
+
+function delta(cur,base,better='up'){
+  if(base==null) return '';
+  const d=cur-base; if(Math.abs(d)<1) return '<div class="d">same as baseline</div>';
+  const good=better==='up'?d>0:d<0;
+  return `<div class="d ${good?'up':'down'}">${d>0?'+':'−'}${fmt(Math.abs(d)).replace('−','')} vs baseline</div>`;
+}
+
+function loanDelta(r,b){
+  if(!b||r.payoffMonth===null||b.payoffMonth===null) return '';
+  const d=(r.payoffMonth-b.payoffMonth)/12;
+  if(Math.abs(d)<0.05) return '<div class="d">same as baseline</div>';
+  return `<div class="d ${d<0?'up':'down'}">${Math.abs(d).toFixed(1)} yrs ${d<0?'sooner':'later'} than baseline</div>`;
+}
+
+function render(){
+  const v=read(), r=calc(v), b=baseline?calc(Object.assign({},DEFAULTS,baseline)):null;
+  const avgPP=r.pocketTotal/r.people/(v.term*12), bAvgPP=b?b.pocketTotal/b.people/(b.rows.length*12):null;
+  const tiles=[
+    {k:'In pocket after tax',v:fmt(r.pocketTotal),s:`${v.term} years · ${fmt(r.taxTotal)} tax paid`,d:delta(r.pocketTotal,b&&b.pocketTotal),lead:true},
+    {k:'Per person, per month',v:fmt(avgPP),s:`${r.people} ${r.people===1?'person':'people'}, average over the term`,d:delta(avgPP,bAvgPP)},
+    {k:'Total net before tax',v:fmt(r.total),s:`${v.term} years, incl. day-one cash`,d:delta(r.total,b&&b.total)},
+    {k:'Value in today\'s money',v:fmt(r.pv),s:`at ${v.disc}% discount rate`,d:delta(r.pv,b&&b.pv)},
+    {k:'Net / month, year 1',v:fmt(r.year1),s:'after loan, landlord, insurance',d:delta(r.year1,b&&b.year1)},
+    {k:`Net / month, year ${v.term}`,v:fmt(r.last.netM),s:'final year of the lease',d:delta(r.last.netM,b&&b.last.netM)},
+    {k:'Loan paid off',v:yrs(r.payoffMonth),s:`${fmt(r.interest)} interest paid`,d:loanDelta(r,b)},
+    {k:'Day-one cash',v:fmt(r.day1),s:r.prepaid>0?`after ${fmt(r.prepaid)} put on the loan`:'upfront + liquidation − debts due',d:delta(r.day1,b&&b.day1)}
+  ];
+  const famOn=v.entity==='nv'&&r.famStart>0;
+  if(famOn) tiles.splice(2,0,{k:'Family repaid',v:r.famPaidOff?`year ${r.famPaidOff}`:'not in term',s:`${fmt(r.famStart)} owed`+(r.famIntTotal>0?` · ${fmt(r.famIntTotal)} interest`:''),
+    d:b&&b.famPaidOff&&r.famPaidOff&&b.famPaidOff!==r.famPaidOff?`<div class="d ${r.famPaidOff<b.famPaidOff?'up':'down'}">${Math.abs(r.famPaidOff-b.famPaidOff)} yrs ${r.famPaidOff<b.famPaidOff?'sooner':'later'} than baseline</div>`:''});
+  $('tiles').innerHTML=tiles.map(t=>`<div class="tile${t.lead?' lead':''}"><div class="k">${t.k}</div><div class="v">${t.v}</div><div class="s">${t.s}</div>${t.d||''}</div>`).join('');
+
+  const w=[];
+  if(r.day1<0) w.push(`Day one you are ${fmt(-r.day1)} short on the debts due now; plan a bridge (keep the overdraft open, or ask for a deposit).`);
+  if(r.rows.some(x=>x.netY<0)) w.push('Some years have negative net income: rent does not cover costs and the loan payment.');
+  if(r.stillOwed>0) w.push(`The loan is not paid off within the term: about ${fmt(r.stillOwed)} still owed.`);
+  $('warn').hidden=!w.length; $('warn').textContent=w.join(' ');
+
+  drawChart(r,b,v);
+  $('tbl').innerHTML='<thead><tr><th>Year</th><th>Rent / month</th><th>Landlord / month</th><th>Loan / year</th><th>Net / year</th><th>Net / month</th><th>Tax / year</th><th>In pocket / year</th><th>Per person / month</th></tr></thead><tbody>'+
+    r.rows.map(x=>`<tr class="${x.payoff?'payoff':''}"><td>${x.y}</td><td>${full(x.rent)}</td><td>${full(x.ll)}</td><td>${full(x.loanPaid)}</td><td class="${x.netY<0?'neg':''}">${full(x.netY)}</td><td class="${x.netY<0?'neg':''}">${full(x.netM)}</td><td>${full(x.corpTax+x.persTax)}</td><td>${full(x.pocket)}</td><td>${full(x.pocketPP)}</td></tr>`).join('')+'</tbody>';
+  document.querySelectorAll('[data-nv]').forEach(el=>el.hidden=v.entity!=='nv');
+  renderFamily(v,r,famOn);
+  $('unpin').hidden=!baseline;
+  save();
+}
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function renderFamily(v,r,famOn){
+  $('fambox').hidden=!famOn;
+  if(v.entity!=='nv'){$('famnote').textContent='With the lease in an SPF, the rent goes to the foundation, so it does not repay what the company owes. Switch "Lease held in" to Company to plan the repayments.';return;}
+  if(!famOn){$('famnote').textContent='Enter what the business owes family members under "Money owed to family" to see the repayment plan here.';return;}
+  const lenders=r.fam.map((f,i)=>({f,i})).filter(o=>o.f.start>0);
+  const limit=v.rmax>0?`Repayments are capped at ${full(v.rmax)} / month; spare cash above that is paid out as income.`:'All spare cash goes to repayments until they are done.';
+  const end=r.famPaidOff?`Everything is repaid in year ${r.famPaidOff}.`:`${fmt(r.fam.reduce((s,f)=>s+f.left,0))} is still owed at the end of the term.`;
+  $('famnote').textContent=`${limit} ${end} Repaid principal is tax-free; interest is a cost for the company and taxed for the person who receives it.`;
+  const last=r.famPaidOff||r.rows.length;
+  const head='<thead><tr><th>Year</th>'+lenders.map(o=>`<th>${esc(o.f.name)} paid</th><th>${esc(o.f.name)} still owed</th>`).join('')+'<th>Paid out as income</th></tr></thead>';
+  const body=r.rows.slice(0,last).map(x=>`<tr class="${r.famPaidOff===x.y?'payoff':''}"><td>${x.y}</td>`+
+    lenders.map(o=>{const fr=x.famRows.at(o.i);return `<td>${full(fr.paid)}</td><td>${full(fr.bal)}</td>`;}).join('')+`<td>${full(x.dividend)}</td></tr>`).join('');
+  $('famtbl').innerHTML=head+'<tbody>'+body+'</tbody>';
+}
+
+function drawChart(r,b,v){
+  const n=r.rows.length, W=Math.max(640,n*30+80), H=280, L=56, R=12, T=16, B=34;
+  const vals=r.rows.map(x=>x.netM).concat(r.rows.map(x=>x.pocket/12)).concat(b?b.rows.map(x=>x.netM):[]);
+  let max=Math.max(0,...vals), min=Math.min(0,...vals);
+  const step=niceStep((max-min)/4||1000); max=Math.ceil(max/step)*step; min=Math.floor(min/step)*step; if(max===min)max=min+step;
+  const y=val=>T+(max-val)/(max-min)*(H-T-B);
+  const bw=(W-L-R)/n, x=i=>L+i*bw;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:${Math.min(W,640)}px" role="img" aria-label="Net income per month by year">`;
+  for(let t=min;t<=max+1;t+=step){s+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-width="1"/><text x="${L-8}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${fmt(t)}</text>`;}
+  const payoffY=r.payoffMonth?Math.ceil(r.payoffMonth/12):0;
+  r.rows.forEach((row,i)=>{
+    const top=y(Math.max(0,row.netM)), bot=y(Math.min(0,row.netM));
+    const col=row.netM<0?'var(--bad)':(row.y<=payoffY?'var(--bar-muted)':'var(--accent)');
+    s+=`<rect x="${x(i)+bw*0.18}" y="${top}" width="${bw*0.64}" height="${Math.max(1,bot-top)}" fill="${col}" rx="2"><title>Year ${row.y}: ${full(row.netM)} / month</title></rect>`;
+    if(n<=25||i%2===0) s+=`<text x="${x(i)+bw/2}" y="${H-B+16}" text-anchor="middle" font-size="11" fill="var(--muted)">${row.y}</text>`;
+  });
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)" stroke-width="1"/>`;
+  if(b){
+    const pts=b.rows.slice(0,n).map((row,i)=>`${x(i)+bw/2},${y(row.netM)}`).join(' ');
+    s+=`<polyline points="${pts}" fill="none" stroke="var(--base)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  }
+  const ppts=r.rows.map((row,i)=>`${x(i)+bw/2},${y(row.pocket/12)}`).join(' ');
+  s+=`<polyline points="${ppts}" fill="none" stroke="var(--good)" stroke-width="2"/>`;
+  r.rows.forEach((row,i)=>{s+=`<circle cx="${x(i)+bw/2}" cy="${y(row.pocket/12)}" r="2.5" fill="var(--good)"><title>Year ${row.y}: ${full(row.pocket/12)} / month in pocket after tax</title></circle>`;});
+  const lastI=n-1, lv=r.rows[lastI].netM;
+  s+=`<text x="${Math.min(x(lastI)+bw/2,W-R-2)}" y="${y(Math.max(0,lv))-6}" text-anchor="end" font-size="12" font-weight="600" fill="var(--fg)">${fmt(lv)}</text>`;
+  s+=`<text x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle" font-size="11" fill="var(--muted)">Lease year</text></svg>`;
+  $('chart').innerHTML=s;
+  $('chartnote').textContent=r.payoffMonth&&r.payoffMonth>0?`Lighter bars are years with loan payments; income jumps once the loan is paid off in year ${payoffY}.`:'No loan payments during the term.';
+  $('legend').innerHTML=`<span><i class="sw" style="background:var(--bar-muted)"></i>Net before tax, while paying the loan</span><span><i class="sw" style="background:var(--accent)"></i>Net before tax, after the loan</span><span><i class="sw" style="background:var(--good)"></i>In pocket after tax (all people)</span>`+(b?`<span><i class="sw" style="background:var(--base)"></i>Baseline net before tax</span>`:'');
+}
+function niceStep(raw){const p=Math.pow(10,Math.floor(Math.log10(raw)));const f=raw/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p;}
+
+$('form').addEventListener('input',render);
+$('form').addEventListener('change',render);
+$('form').addEventListener('submit',e=>e.preventDefault());
+document.querySelectorAll('[data-preset]').forEach(btn=>btn.addEventListener('click',()=>{const v=read();set(Object.assign(v,PRESETS[btn.dataset.preset](v)));render();}));
+$('pin').addEventListener('click',()=>{baseline=read();$('pin').textContent='Baseline pinned';setTimeout(()=>$('pin').textContent='Pin as baseline',1400);render();});
+$('unpin').addEventListener('click',()=>{baseline=null;render();});
+$('reset').addEventListener('click',()=>{set(DEFAULTS);render();});
+load(); render();
+</script>
+</body>
+</html>
